@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Оценка трудозатрат · Английская версия aer.aero</title>
+    <!-- Подключаем библиотеку SheetJS для экспорта в XLSX -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js">
+    </script>
+    <style>
+        /* ===== Reset & Base ===== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #0b1a2f;
+            color: #eef2f7;
+            padding: 40px 20px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25em;
+        }
+        h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 0.2em;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            color: #b0c8dd;
+            font-weight: 400;
+        }
+        .label-sm {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+            color: #8aa4c0;
+        }
+        .text-muted {
+            color: #a0bcdb;
+        }
+        .text-small {
+            font-size: 0.9rem;
+        }
+
+        /* ===== Hero ===== */
+        .hero {
+            background: linear-gradient(145deg, #0f1f35 0%, #1a304a 100%);
+            border-radius: 28px;
+            padding: 48px 52px 40px;
+            margin-bottom: 44px;
+            border: 1px solid #2d4057;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .hero h1 {
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+        .hero .sub {
+            color: #b0c8dd;
+            font-size: 1.15rem;
+            font-weight: 400;
+            margin-bottom: 22px;
+        }
+        .hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px 48px;
+            align-items: center;
+        }
+        .hero-meta .total {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: rgba(255, 255, 255, 0.07);
+            padding: 4px 20px 4px 18px;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff;
+        }
+        .hero-meta .total small {
+            font-weight: 400;
+            font-size: 1.1rem;
+            color: #a0bcdb;
+        }
+        .hero-meta .detail {
+            color: #b0c8dd;
+            font-size: 1rem;
+        }
+        .hero-meta .detail strong {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .hero-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .hero-tags .tag {
+            background: rgba(255, 255, 255, 0.07);
+            padding: 5px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #c8dcee;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .hero-tags .tag.highlight {
+            background: rgba(255, 215, 0, 0.12);
+            color: #ffd966;
+            border-color: rgba(255, 215, 0, 0.12);
+        }
+
+        /* ===== Cards (sections) ===== */
+        .section-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            padding: 28px 30px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(2px);
+            transition: background 0.2s ease;
+        }
+        .section-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .card-header h3 {
+            color: #ffffff;
+            margin-bottom: 0;
+        }
+        .badge-hours {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.10);
+            padding: 4px 14px 4px 12px;
+            border-radius: 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffffff;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .badge-hours small {
+            font-weight: 400;
+            font-size: 0.8rem;
+            color: #a0bcdb;
+        }
+
+        /* ===== Task rows ===== */
+        .task-list {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .task-row {
+            display: grid;
+            grid-template-columns: 3fr 2.2fr 2fr 0.8fr 1.2fr;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 0.92rem;
+            align-items: center;
+            transition: background 0.15s ease;
+        }
+        .task-row:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+        .task-row .task-name {
+            font-weight: 500;
+            color: #ffffff;
+        }
+        .task-row .task-comp {
+            color: #b0c8dd;
+            font-size: 0.85rem;
+            word-break: break-word;
+        }
+        .task-row .task-page {
+            color: #b0c8dd;
+            font-size: 0.85rem;
+            word-break: break-word;
+        }
+        .task-row .task-note {
+            color: #8aa4c0;
+            font-size: 0.82rem;
+            font-style: italic;
+            word-break: break-word;
+        }
+        .task-hours-input {
+            width: 60px;
+            padding: 4px 6px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 1rem;
+            text-align: center;
+            transition: border 0.15s;
+            font-family: inherit;
+        }
+        .task-hours-input:focus {
+            outline: none;
+            border-color: #f5a623;
+            background: rgba(255, 255, 255, 0.10);
+        }
+        .task-hours-input::-webkit-inner-spin-button {
+            opacity: 0.5;
+        }
+        .badge-status {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            padding: 2px 10px;
+            border-radius: 40px;
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.08);
+            color: #b0c8dd;
+            white-space: nowrap;
+        }
+        .badge-status.partial {
+            background: rgba(255, 215, 0, 0.15);
+            color: #ffd966;
+        }
+        .badge-status.zero {
+            background: rgba(255, 100, 100, 0.15);
+            color: #ff8a8a;
+        }
+        .badge-status.done {
+            background: rgba(100, 255, 150, 0.12);
+            color: #7ae0a0;
+        }
+        .task-row .col-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ===== Section status ===== */
+        .section-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #8aa4c0;
+        }
+        .section-status .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot.partial {
+            background: #f5a623;
+        }
+        .dot.zero {
+            background: #d9534f;
+        }
+        .dot.done {
+            background: #38b27a;
+        }
+
+        /* ===== Info boxes ===== */
+        .info-box {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 14px;
+            padding: 18px 22px;
+            border-left: 4px solid #2d4057;
+            margin: 18px 0 6px;
+            color: #c8dcee;
+        }
+        .info-box.warning {
+            border-left-color: #f5a623;
+            background: rgba(255, 215, 0, 0.06);
+        }
+        .info-box.success {
+            border-left-color: #38b27a;
+            background: rgba(100, 255, 150, 0.05);
+        }
+        .info-box.danger {
+            border-left-color: #d9534f;
+            background: rgba(255, 100, 100, 0.05);
+        }
+
+        /* ===== Footer ===== */
+        .footer-note {
+            margin-top: 48px;
+            padding: 24px 28px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.92rem;
+            color: #b0c8dd;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px 40px;
+            justify-content: space-between;
+        }
+        .footer-note strong {
+            color: #ffffff;
+        }
+        .footer-note code {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: #d0e2f5;
+        }
+
+        /* ===== Summary bar ===== */
+        .summary-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 24px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 20px 28px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            align-items: center;
+        }
+        .summary-bar .item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #c8dcee;
+        }
+        .summary-bar .item .num {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+        }
+        .summary-bar .item .lbl {
+            font-size: 0.85rem;
+            color: #a0bcdb;
+        }
+        .summary-bar .item .lbl strong {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .summary-bar .divider {
+            width: 1px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* ===== Кнопка экспорта ===== */
+        .export-btn {
+            display: inline-block;
+            background: #f5a623;
+            color: #0b1a2f;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 20px;
+        }
+        .export-btn:hover {
+            background: #ffb83d;
+            transform: scale(1.02);
+        }
+        .export-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 1024px) {
+            .task-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 4px 12px;
+                padding: 10px 12px;
+            }
+            .task-row .task-name {
+                grid-column: 1 / -1;
+                font-weight: 600;
+            }
+            .task-row .task-comp,
+            .task-row .task-page {
+                font-size: 0.8rem;
+            }
+            .task-row .task-note {
+                grid-column: 1 / -1;
+                font-size: 0.8rem;
+            }
+            .task-row .col-status {
+                grid-column: 1 / -1;
+            }
+            .task-hours-input {
+                width: 50px;
+                font-size: 0.9rem;
+            }
+        }
+        @media (max-width: 780px) {
+            .hero {
+                padding: 32px 24px;
+            }
+            .hero h1 {
+                font-size: 2rem;
+            }
+            .hero-meta .total {
+                font-size: 2rem;
+            }
+            .section-card {
+                padding: 20px 18px;
+            }
+            .summary-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            .summary-bar .divider {
+                display: none;
+            }
+            .summary-bar .item {
+                justify-content: space-between;
+            }
+            .footer-note {
+                flex-direction: column;
+                gap: 12px;
+            }
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 16px 10px;
+            }
+            .hero {
+                padding: 24px 16px;
+                border-radius: 18px;
+            }
+            .hero h1 {
+                font-size: 1.6rem;
+            }
+            .task-row {
+                grid-template-columns: 1fr;
+                gap: 2px 0;
+                padding: 10px 12px;
+            }
+            .task-row .task-name {
+                font-size: 0.95rem;
+            }
+            .badge-hours {
+                font-size: 0.95rem;
+                padding: 2px 12px 2px 10px;
+            }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .section-card {
+                padding: 16px 14px;
+            }
+            .task-hours-input {
+                width: 46px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ===== HERO ===== -->
+        <header class="hero">
+            <h1>Английская версия<br />на новом дизайне</h1>
+            <p class="sub">Перенос англоязычного сайта со старой вёрстки на текущий дизайн: своя структура разделов, свои включаемые области, компоненты с английским контентом и отдельные EN-инфоблоки.</p>
+            <div class="hero-meta">
+                <span class="total">50 <small>часов</small></span>
+                <span class="total"><small>-</small></span>
+                <span class="total" id="totalHours">100 <small>часов</small></span>
+                <span class="detail">≈ <strong>20 рабочих дней</strong> на одного разработчика</span>
+                <span class="detail">Шаблон <strong>local/templates/new_airport</strong></span>
+            </div>
+            <div class="hero-tags">
+                <span class="tag highlight">✓ Задел en_new учтён</span>
+                <span class="tag">Проект aer.aero</span>
+                <span class="tag">Оценка: только разработка</span>
+            </div>
+        </header>
+
+        <!-- ===== КНОПКА ЭКСПОРТА ===== -->
+        <div style="text-align: right; margin-bottom: 16px;">
+            <button class="export-btn" id="exportXLSX">📊 Скачать XLSX-отчёт</button>
+        </div>
+
+        <!-- ===== SUMMARY BAR ===== -->
+        <div class="summary-bar" id="summaryBar">
+            <!-- заполняется скриптом -->
+        </div>
+
+        <!-- ===== CONTEXT CARDS ===== -->
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; margin-bottom:40px;">
+            <div class="section-card" style="padding:22px 24px; background:rgba(255,255,255,0.04);">
+                <h3 style="font-size:1.1rem; color:#fff;">📦 Задел уже есть</h3>
+                <p style="margin-top:6px; color:#b0c8dd; font-size:0.95rem;">
+                    В корне лежит <strong>en_new/</strong> — около 130 файлов на новом дизайне, с английскими инфоблоками (<code>press_en</code>, <code>parking_direkt_en</code>, <code>contacts_en</code> и другие). Большинство разделов перенесены практически 1:1.
+                </p>
+            </div>
+            <div class="section-card" style="padding:22px 24px; border-left:4px solid #f5a623; background:rgba(255,215,0,0.04);">
+                <h3 style="font-size:1.1rem; color:#fff;">❄️ Но он не в проде и заморожен</h3>
+                <p style="margin-top:6px; color:#b0c8dd; font-size:0.95rem;">
+                    Коммит <strong>0c66dc42</strong> от 23.09.25 — «вернуть старую английскую версию, вынести новую в новую директорию». Последняя правка en_new — <strong>28.10.25</strong>. Работает по-прежнему старый <code>/en/</code>.
+                </p>
+            </div>
+        </div>
+
+        <!-- ===== СЕКЦИИ ===== -->
+
+        <!-- 01 -->
+        <section class="section-card" data-section="1">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot partial"></span> Частично</span>
+                    <h3>01 Архитектура и релиз</h3>
+                </div>
+                <span class="badge-hours" data-section-total>15.5 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Сверка en_new с текущей русской версией</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">все 26 страниц</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Задел заморожен 28.10.25, после этого 34 коммита. Постраничный diff RU ↔ EN и подтягивание изменений вёрстки и логики.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Перенос en_new в /en</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">вся EN-версия</span>
+                    <input class="task-hours-input" type="number" value="4" step="0.5" min="0" />
+                    <span class="task-note">Бэкап старого /en, перенос каталога, .section.php, права доступа, привязка к сайту.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">301-редиректы со старых адресов</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">около 20 старых URL</span>
+                    <input class="task-hours-input" type="number" value="3" step="0.5" min="0" />
+                    <span class="task-note">В старом /en есть airport/, passenger-guide/, shop-and-dine/, travel-planner/, rent/ — в новой структуре таких путей нет. Без карты редиректов теряется индексация.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Перенастройка urlrewrite.php</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">SEF-разделы EN</span>
+                    <input class="task-hours-input" type="number" value="3" step="0.5" min="0" />
+                    <span class="task-note">Сейчас в файле смешаны правила и для старого /en/, и для /en_new/ — 10 правил переписать под финальные пути.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Меню английской версии</span>
+                    <span class="task-comp">bitrix:menu</span>
+                    <span class="task-page">сквозные</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">en_new/.header.menu.php ведёт на airport/ и shop-and-dine/, а разделы называются airport_information/ и cafe_store/. Плюс footer, social и top.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Переключатель языка и хлебные крошки</span>
+                    <span class="task-comp">bitrix:breadcrumb</span>
+                    <span class="task-page">сквозные</span>
+                    <input class="task-hours-input" type="number" value="1.5" step="0.5" min="0" />
+                    <span class="task-note">header.php ведёт на /en/; в крошках жёстко зашит SITE_ID="s3" — на английском сайте даст неверную цепочку.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 02 -->
+        <section class="section-card" data-section="2">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot zero"></span> С нуля</span>
+                    <h3>02 Английские инфоблоки</h3>
+                </div>
+                <span class="badge-hours" data-section-total>6 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">airline_en</span>
+                    <span class="task-comp">bitrix:news.list :: airlines</span>
+                    <span class="task-page">/flights/airlines/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Авиакомпании: много элементов, нужны английские названия и описания.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">DISCLOSURE_en</span>
+                    <span class="task-comp">uplab:disclosure.informationairlane</span>
+                    <span class="task-page">/airport_information/disclosure_information/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Раскрытие информации — сложная структура свойств и документов.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">shop_and_dine_en</span>
+                    <span class="task-comp">bitrix:news :: cafe-store</span>
+                    <span class="task-page">/cafe_store/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Сейчас en_new тянет русский shop_and_dine, то есть на английской странице выводится русский контент.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">family-comfort_direkt_en</span>
+                    <span class="task-comp">bitrix:news.list :: family_comfort</span>
+                    <span class="task-page">/services/passazhiram-s-detmi/…</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Комната матери и ребёнка.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">presentations_en</span>
+                    <span class="task-comp">bitrix:news :: partners_rent</span>
+                    <span class="task-page">/partners/rent/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Аренда площадей: разделы и презентации-файлы.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">partners_single_documents_direkt_en</span>
+                    <span class="task-comp">direkt:DocumentLink</span>
+                    <span class="task-page">passenger_guide, partners/rent</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Единичные документы-ссылки, используются в нескольких разделах.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Привязка к сайту, права, свойства</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">—</span>
+                    <input class="task-hours-input" type="number" value="6" step="0.5" min="0" />
+                    <span class="task-note">Привязка всех EN-инфоблоков к английскому сайту, права доступа, символьные коды, регистрация в Helper::getIDIblock.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="section-card" data-section="3">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot zero"></span> С нуля</span>
+                    <h3>03 Компоненты без английской локализации</h3>
+                </div>
+                <span class="badge-hours" data-section-total>13.5 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Каталог кафе и магазинов</span>
+                    <span class="task-comp">news/cafe-store, news.list/cafe-store, news.detail/cafe-store, filter.items/cafe-store</span>
+                    <span class="task-page">/cafe_store/</span>
+                    <input class="task-hours-input" type="number" value="4" step="0.5" min="0" />
+                    <span class="task-note">Четыре шаблона комплекта, во всех зашит русский текст, lang/en отсутствует. Самый объёмный блок.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Пресс-центр</span>
+                    <span class="task-comp">bitrix:news :: press_direkt</span>
+                    <span class="task-page">/airport_information/press_center/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Список, деталка и фильтр по годам — все подписи русские.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">VIP и бизнес-зал</span>
+                    <span class="task-comp">bitrix:news :: vip-and-business</span>
+                    <span class="task-page">/vip_business/</span>
+                    <input class="task-hours-input" type="number" value="3" step="0.5" min="0" />
+                    <span class="task-note">Комплексный компонент, языкового файла нет.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Раскрытие информации</span>
+                    <span class="task-comp">uplab:disclosure.informationairlane :: new_default</span>
+                    <span class="task-page">/airport_information/disclosure_information/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Кастомный модуль: локализация плюс связка с EN-инфоблоком.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Карточка рейса на онлайн-табло</span>
+                    <span class="task-comp">uplab:online.schedule.detail :: .default</span>
+                    <span class="task-page">/flights/online-schedule/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Статусы, терминалы, время — весь словарь русский.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Списки документов</span>
+                    <span class="task-comp">news.list/documents_list, documents_list_wide</span>
+                    <span class="task-page">/partners/airlines/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Два шаблона: подписи «Скачать», размеры файлов.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Слайдер главной</span>
+                    <span class="task-comp">bitrix:news.list :: index-slider</span>
+                    <span class="task-page">/ и /partners/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Используется и на главной, и в разделе партнёров.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Страница результатов поиска</span>
+                    <span class="task-comp">bitrix:search.page :: search-page</span>
+                    <span class="task-page">/search/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Подписи, склонения, состояние «ничего не найдено».</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Мобильное меню</span>
+                    <span class="task-comp">bitrix:menu :: topmenu_mobile</span>
+                    <span class="task-page">сквозной</span>
+                    <input class="task-hours-input" type="number" value="0.5" step="0.5" min="0" />
+                    <span class="task-note">Русский текст в шаблоне и в result_modifier.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 04 -->
+        <section class="section-card" data-section="4">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot partial"></span> Частично</span>
+                    <h3>04 Компоненты с частичной локализацией</h3>
+                </div>
+                <span class="badge-hours" data-section-total>15 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Онлайн-табло</span>
+                    <span class="task-comp">uplab:online.schedule :: .default, main_page</span>
+                    <span class="task-page">/ и /flights/online-schedule/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Языковой файл есть, но часть строк зашита в шаблоне напрямую.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Сезонное расписание</span>
+                    <span class="task-comp">uplab:season.schedule :: .default</span>
+                    <span class="task-page">/flights/seasonal-schedule/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Дни недели и периоды навигации вынести в языковой файл.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Формы обратной связи</span>
+                    <span class="task-comp">bitrix и direkt:form.result.new :: feedback, feedback_en</span>
+                    <span class="task-page">/feedback/, /services/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Три шаблона, включая отдельный feedback_en. Свести к одному механизму, проверить письма и валидацию.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Аренда площадей</span>
+                    <span class="task-comp">bitrix:news :: partners_rent</span>
+                    <span class="task-page">/partners/rent/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Разделы, деталка и список файлов.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Услуги</span>
+                    <span class="task-comp">bitrix:news :: services</span>
+                    <span class="task-page">/services/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Раздел активнее всего правился после заморозки — 11 коммитов.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Авиакомпании</span>
+                    <span class="task-comp">bitrix:news.list :: airlines</span>
+                    <span class="task-page">/flights/airlines/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Связать с airline_en и добить подписи.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Парковка</span>
+                    <span class="task-comp">bitrix:news.list :: parking_direkt</span>
+                    <span class="task-page">/transport/parking/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Калькулятор стоимости: единицы времени и валюта.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">VIP-карты</span>
+                    <span class="task-comp">bitrix:news.list :: vip-card</span>
+                    <span class="task-page">/vip_business/vip_terminal_card/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Тарифы и условия.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Справка о задержке рейса</span>
+                    <span class="task-comp">direkt:flight.cancel.form</span>
+                    <span class="task-page">/services/…/spravka-…/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Форма с валидацией и отправкой письма.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Поиск: форма и выдача</span>
+                    <span class="task-comp">search.form/search_form, search.page/search_page</span>
+                    <span class="task-page">сквозной, /search/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Плейсхолдеры и подписи.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Верхнее меню</span>
+                    <span class="task-comp">bitrix:menu :: topmenu_new</span>
+                    <span class="task-page">сквозной</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Русский текст в шаблоне и в result_modifier.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 05 -->
+        <section class="section-card" data-section="5">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot zero"></span> С нуля</span>
+                    <h3>05 Страницы, которых в английской версии нет</h3>
+                </div>
+                <span class="badge-hours" data-section-total>10 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Комната матери и ребёнка</span>
+                    <span class="task-comp">news.list :: family_comfort, mibok-family_comfort</span>
+                    <span class="task-page">/services/passazhiram-s-detmi/ и вложенная</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Две страницы, два шаблона компонента (обычный и для слабовидящих) плюс английский инфоблок.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Информация о рейсах и справка о задержке</span>
+                    <span class="task-comp">direkt:flight.cancel.form</span>
+                    <span class="task-page">/services/informatsiya-o-reysakh/ и вложенная</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Раздел и форма запроса справки с отправкой письма.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Раскрытие информации</span>
+                    <span class="task-comp">uplab:disclosure.informationairlane</span>
+                    <span class="task-page">/airport_information/disclosure_information/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Раздела в en_new нет совсем.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Трансфер</span>
+                    <span class="task-comp">— (статическая вёрстка)</span>
+                    <span class="task-page">/transfer/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">200 строк статики, раздел есть в главном меню. Вёрстка и перевод.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Обратная связь</span>
+                    <span class="task-comp">direkt:form.result.new :: feedback</span>
+                    <span class="task-page">/feedback/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Форма, английские поля, шаблон письма, капча.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Прилёт и вылет отдельными страницами</span>
+                    <span class="task-comp">uplab:online.schedule</span>
+                    <span class="task-page">/flights/online-schedule/arrival/ и /departure/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">В en_new есть только общая страница табло, подстраниц нет.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Поиск по сайту</span>
+                    <span class="task-comp">bitrix:search.page</span>
+                    <span class="task-page">/search/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">Страница и настройка индексации английского контента.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 06 -->
+        <section class="section-card" data-section="6">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot partial"></span> Частично / С нуля</span>
+                    <h3>06 Страницы на старом дизайне или разошедшиеся с русской версией</h3>
+                </div>
+                <span class="badge-hours" data-section-total>13.5 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Авиакомпании на новый дизайн</span>
+                    <span class="task-comp">uplab:filter.items :: airlines, news.list :: airlines, miblock_airlines</span>
+                    <span class="task-page">/flights/airlines/</span>
+                    <input class="task-hours-input" type="number" value="1.5" step="0.5" min="0" />
+                    <span class="task-note">Сейчас это includePage('airlines') — старый шаблон, 20 строк против 151 в русской версии. Переписывать на компоненты.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Сезонное расписание на новый дизайн</span>
+                    <span class="task-comp">uplab:season.schedule</span>
+                    <span class="task-page">/flights/seasonal-schedule/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Тоже includePage('season-schedule'): 8 строк против 46.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Главная страница</span>
+                    <span class="task-comp">news.list :: index-slider, uplab:online.schedule</span>
+                    <span class="task-page">/en/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">455 строк против 233 в русской — версия старее текущего дизайна, привести в соответствие.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Раздел «Услуги»</span>
+                    <span class="task-comp">bitrix:news :: services</span>
+                    <span class="task-page">/services/</span>
+                    <input class="task-hours-input" type="number" value="2" step="0.5" min="0" />
+                    <span class="task-note">135 строк против 163, плюс 11 коммитов в русскую версию после заморозки.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Памятка пассажиру</span>
+                    <span class="task-comp">direkt:DocumentLink</span>
+                    <span class="task-page">/airport_information/passenger_guide/</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Самая большая страница сайта: 1707 строк против 1899, сверять блоками.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Грузоотправителям</span>
+                    <span class="task-comp">main.include ×20</span>
+                    <span class="task-page">/partners/for_shipper/</span>
+                    <input class="task-hours-input" type="number" value="3" step="0.5" min="0" />
+                    <span class="task-note">1357 строк против 1428.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Рекламодателям</span>
+                    <span class="task-comp">main.include ×4</span>
+                    <span class="task-page">/partners/advertisers/</span>
+                    <input class="task-hours-input" type="number" value="3" step="0.5" min="0" />
+                    <span class="task-note">192 строки против 268 — заметный кусок не перенесён.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Междугородние автобусы</span>
+                    <span class="task-comp">main.include ×6</span>
+                    <span class="task-page">/transport/intercity_bus/</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">292 строки против 305.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 07 -->
+        <section class="section-card" data-section="7">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot partial"></span> Частично</span>
+                    <h3>07 Включаемые области</h3>
+                </div>
+                <span class="badge-hours" data-section-total>3.5 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Английские копии включаемых областей</span>
+                    <span class="task-comp">bitrix:main.include</span>
+                    <span class="task-page">сквозные, 68 областей</span>
+                    <input class="task-hours-input" type="number" value="1.5" step="0.5" min="0" />
+                    <span class="task-note">Из 101 области английских только 33. Остальные ведут на русские файлы: about/block_1…8, весь блок partners/airlines/, for_shipper/. Создать _en-файлы и переключить пути.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Футер и контакты</span>
+                    <span class="task-comp">bitrix:main.include</span>
+                    <span class="task-page">сквозные</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">en_new/include/ — 8 файлов футера, сверить с текущим русским футером.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Заведение областей в админке</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">—</span>
+                    <input class="task-hours-input" type="number" value="1" step="0.5" min="0" />
+                    <span class="task-note">Проверить, что все области редактируются контент-менеджером на английском сайте.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 08 -->
+        <section class="section-card" data-section="8">
+            <div class="card-header">
+                <div>
+                    <span class="section-status"><span class="dot partial"></span> Проверка</span>
+                    <h3>08 Тестирование и приёмка</h3>
+                </div>
+                <span class="badge-hours" data-section-total>23 <small>ч</small></span>
+            </div>
+            <div class="task-list">
+                <div class="task-row">
+                    <span class="task-name">Правки по итогам приёмки</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">—</span>
+                    <input class="task-hours-input" type="number" value="10" step="0.5" min="0" />
+                    <span class="task-note">Резерв на замечания заказчика и контент-менеджеров.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Кроссбраузерная и адаптивная проверка</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">все страницы</span>
+                    <input class="task-hours-input" type="number" value="8" step="0.5" min="0" />
+                    <span class="task-note">Десктоп, планшет, мобильный. Длинные английские строки часто ломают вёрстку, рассчитанную на русский.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">SEO: метатеги, sitemap, hreflang</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">все страницы</span>
+                    <input class="task-hours-input" type="number" value="0" step="0.5" min="0" />
+                    <span class="task-note">Title, description и H1 на английском, карта сайта, связка языковых версий.</span>
+                </div>
+                <div class="task-row">
+                    <span class="task-name">Кеш, композит, битые ссылки</span>
+                    <span class="task-comp">—</span>
+                    <span class="task-page">все страницы</span>
+                    <input class="task-hours-input" type="number" value="5" step="0.5" min="0" />
+                    <span class="task-note">Проверить ключи кеширования на двух языках — частый источник русского текста на английской странице.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== WHAT'S OUT OF SCOPE ===== -->
+        <div class="section-card" style="margin-top:8px; border-left:4px solid #2d4057; background:rgba(255,255,255,0.04);">
+            <h3 style="font-size:1.2rem; margin-bottom:12px; color:#fff;">📌 Что осталось за рамками оценки</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:0.95rem; color:#b0c8dd;">
+                <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:12px;">
+                    <strong style="color:#fff;">Перевод текстов</strong>
+                    <p style="margin-top:4px;">Оценена только разработка. Предполагается, что английские тексты предоставит заказчик или переводчик; вычитка носителем языка не заложена.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:12px;">
+                    <strong style="color:#fff;">Наполнение EN-инфоблоков</strong>
+                    <p style="margin-top:4px;">Заложено создание структуры и вывода, но не занесение всех элементов (авиакомпании, кафе, документы) — это работа контент-менеджера.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.04); padding:14px 18px; border-radius:12px; grid-column:1/2;">
+                    <strong style="color:#fff;">Разделы старого /en, которых нет в русской версии</strong>
+                    <p style="margin-top:4px;"><code>travel-planner/</code>, <code>passenger-guide/</code>, <code>_coronavirus/</code>, <code>shop-and-dine/</code>, <code>karta-probok/</code>, <code>services/vip-order</code>. Нужно решение заказчика — удалять с редиректом или переносить на новый дизайн. Перенос — это отдельные <strong>30–40 часов</strong>.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RISKS ===== -->
+        <div class="info-box warning" style="margin-top:24px;">
+            <strong style="display:block; margin-bottom:4px; color:#fff;">⚠️ Риски, влияющие на срок</strong>
+            <ul style="list-style:none; padding:0; margin:6px 0 0 0; font-size:0.95rem; color:#b0c8dd;">
+                <li style="padding:3px 0;">• <strong>Задел en_new</strong> не проверялся в бою почти год: при первом запуске возможны скрытые ошибки, не видные при чтении кода.</li>
+                <li style="padding:3px 0;">• Раздел <strong>services</strong> меняется активнее всего. Чем позже старт, тем больше расхождение — выгоднее начинать раньше.</li>
+                <li style="padding:3px 0;">• Страницы <strong>for_shipper</strong> и <strong>passenger_guide</strong> — это 1300–1900 строк почти сплошной вёрстки. Сверка там дороже, чем кажется по количеству страниц.</li>
+            </ul>
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <div class="footer-note">
+            <span>Оценка построена на анализе кода репозитория: структура корневых разделов, содержимое <code>en/</code> и <code>en_new/</code>, шаблон <code>new_airport</code> (42 шаблона компонентов), карта включаемых областей и история git.</span>
+            <span style="white-space:nowrap;"><strong>aer.aero</strong> · Английская версия</span>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // Функция пересчёта сумм (уже была)
+            function recalcAll() {
+                const sections = document.querySelectorAll('.section-card[data-section]');
+                const summaryData = [];
+                let grandTotal = 0;
+
+                sections.forEach((section) => {
+                    const inputs = section.querySelectorAll('.task-hours-input');
+                    let sectionTotal = 0;
+                    inputs.forEach(inp => {
+                        const val = parseFloat(inp.value);
+                        if (!isNaN(val) && val >= 0) {
+                            sectionTotal += val;
+                        }
+                    });
+                    const badge = section.querySelector('.badge-hours[data-section-total]');
+                    if (badge) {
+                        badge.innerHTML = `${sectionTotal} <small>ч</small>`;
+                    }
+                    const header = section.querySelector('.card-header h3');
+                    let title = header ? header.textContent.trim() : 'Раздел';
+                    title = title.replace(/^\d+\s*/, '');
+                    summaryData.push({
+                        number: section.dataset.section,
+                        title: title,
+                        hours: sectionTotal
+                    });
+                    grandTotal += sectionTotal;
+                });
+
+                const totalSpan = document.getElementById('totalHours');
+                if (totalSpan) {
+                    totalSpan.innerHTML = `${grandTotal} <small>часов</small>`;
+                }
+
+                const summaryBar = document.getElementById('summaryBar');
+                if (summaryBar) {
+                    summaryBar.innerHTML = '';
+                    summaryData.forEach((item, idx) => {
+                        const div = document.createElement('div');
+                        div.className = 'item';
+                        div.innerHTML =
+                            `<span class="num">${item.number}</span><span class="lbl">${item.title} · <strong>${item.hours}</strong> ч</span>`;
+                        summaryBar.appendChild(div);
+                        if (idx < summaryData.length - 1) {
+                            const sep = document.createElement('span');
+                            sep.className = 'divider';
+                            summaryBar.appendChild(sep);
+                        }
+                    });
+                }
+            }
+
+            // Навесить обработчики на инпуты
+            function attachListeners() {
+                const inputs = document.querySelectorAll('.task-hours-input');
+                inputs.forEach(inp => {
+                    inp.addEventListener('input', recalcAll);
+                    inp.addEventListener('change', recalcAll);
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    attachListeners();
+                    recalcAll();
+                });
+            } else {
+                attachListeners();
+                recalcAll();
+            }
+
+            // ======== НОВАЯ ФУНКЦИЯ ЭКСПОРТА В XLSX ========
+            document.getElementById('exportXLSX').addEventListener('click', function() {
+                // Собираем данные
+                const sections = document.querySelectorAll('.section-card[data-section]');
+                const rows = [];
+                // Заголовки
+                const header = ['Раздел', 'Задача', 'Компонент', 'Страница', 'Часы', 'Комментарий'];
+                rows.push(header);
+
+                let grandTotal = 0;
+
+                sections.forEach((section) => {
+                    const sectionTitle = section.querySelector('.card-header h3').textContent.trim();
+                    const taskRows = section.querySelectorAll('.task-row');
+                    let sectionTotal = 0;
+
+                    taskRows.forEach((row) => {
+                        const name = row.querySelector('.task-name')?.textContent.trim() || '';
+                        const comp = row.querySelector('.task-comp')?.textContent.trim() || '';
+                        const page = row.querySelector('.task-page')?.textContent.trim() || '';
+                        const hoursInput = row.querySelector('.task-hours-input');
+                        const hours = hoursInput ? parseFloat(hoursInput.value) || 0 : 0;
+                        const note = row.querySelector('.task-note')?.textContent.trim() || '';
+                        rows.push([sectionTitle, name, comp, page, hours, note]);
+                        sectionTotal += hours;
+                    });
+
+                    // Добавляем итоговую строку для раздела
+                    rows.push(['Итого по разделу', '', '', '', sectionTotal, '']);
+                    grandTotal += sectionTotal;
+                });
+
+                // Добавляем общий итог
+                rows.push(['', '', '', '', '', '']);
+                rows.push(['ОБЩИЙ ИТОГ', '', '', '', grandTotal, '']);
+
+                // Создаём рабочую книгу
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+
+                // Настройка ширины колонок
+                ws['!cols'] = [
+                    { wch: 30 },
+                    { wch: 35 },
+                    { wch: 30 },
+                    { wch: 25 },
+                    { wch: 10 },
+                    { wch: 50 }
+                ];
+
+                // Добавляем стили (жирный для итогов) — SheetJS не поддерживает прямое форматирование,
+                // но можно добавить комментарий или использовать сторонние библиотеки.
+                // Для простоты оставим как есть.
+
+                XLSX.utils.book_append_sheet(wb, ws, 'Оценка');
+                XLSX.writeFile(wb, 'Трудозатраты_aer.aero.xlsx');
+            });
+
+        })();
+    </script>
+</body>
+</html>
